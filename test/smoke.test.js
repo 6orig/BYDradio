@@ -6,7 +6,8 @@
 const fs = require('fs');
 const { JSDOM } = require('jsdom');
 
-const ROOT = '/home/user/BYDradio';
+const path = require('path');
+const ROOT = path.resolve(__dirname, '..');   // repo root, portable across machines
 const html = fs.readFileSync(ROOT + '/index.html', 'utf8')
   .replace(/<link rel="stylesheet" href="https:[^"]*">/g, ''); // skip external font css
 
@@ -55,7 +56,18 @@ for (const src of ['js/stations.js', 'js/synth.js', 'js/app.js']) {
 }
 
 let pass = 0, fail = 0;
-const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓ ' + msg); } else { fail++; console.log('  ✗ FAIL: ' + msg); } };
+const ok = (cond, msg) => {
+  if (cond) { pass++; console.log('  ✓ ' + msg); }
+  else {
+    fail++; console.log('  ✗ FAIL: ' + msg);
+    if (process.env.GITHUB_ACTIONS) console.log('::error::TEST FAIL: ' + msg);
+  }
+};
+process.on('uncaughtException', e => {
+  if (process.env.GITHUB_ACTIONS) console.log('::error::TEST CRASH: ' + (e && e.stack || e));
+  else console.error(e);
+  process.exit(1);
+});
 
 console.log('\n[1] Initial render');
 ok(doc.querySelectorAll('.pin').length === 8, '8 FM station pins rendered');

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141218">
+  <meta name="description" content="BYD Radio — a Material 3 FM/AM tuner with a drag-anywhere dial, built for tablets.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>BYD Radio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- ─────────────── Top bar ─────────────── -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand__dial" aria-hidden="true"><span class="brand__needle"></span></span>
+        <span class="brand__name">BYD Radio</span>
+      </div>
+
+      <div class="segmented" role="radiogroup" aria-label="Radio band">
+        <button class="seg ripple" id="segFm" role="radio" aria-checked="true" data-band="fm" type="button">FM</button>
+        <button class="seg ripple" id="segAm" role="radio" aria-checked="false" data-band="am" type="button">AM</button>
+      </div>
+
+      <div class="topbar__spacer"></div>
+      <div class="topbar__live" id="topLive" aria-hidden="true">
+        <span class="topbar__dot"></span> LIVE
+      </div>
+    </header>
+
+    <!-- ─────────────── Layout ─────────────── -->
+    <main class="layout">
+
+      <!-- Tuner column -->
+      <section class="panel panel--tuner" aria-label="Tuner">
+
+        <div class="readout is-off" id="readout">
+          <div class="readout__row">
+            <span class="readout__freq" id="freqValue">88.5</span>
+            <span class="readout__unit" id="freqUnit">MHz</span>
+          </div>
+          <div class="readout__station" id="stationName">Groove Salad</div>
+          <div class="signal" id="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+
+        <div class="tuner" id="tuner" role="slider" tabindex="0"
+             aria-label="Frequency tuner"
+             aria-valuemin="87.5" aria-valuemax="108" aria-valuenow="88.5"
+             aria-valuetext="88.5 megahertz">
+          <div class="tuner__rail">
+            <div class="tuner__track" id="track">
+              <div class="tuner__fill" id="fill"></div>
+              <div class="tuner__pins" id="pins"></div>
+              <div class="tuner__thumbwrap" id="thumbwrap">
+                <div class="tuner__thumb"><span class="tuner__bubble" id="bubble">88.5</span></div>
+              </div>
+            </div>
+            <div class="tuner__scale" id="scale"></div>
+          </div>
+        </div>
+
+        <p class="hint" id="hint">Drag the dial or pick a station to start</p>
+
+        <div class="transport">
+          <button class="tonal ripple" id="prevBtn" type="button" aria-label="Previous station">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6V6zm3.5 6L18 18V6l-8.5 6z"/></svg>
+          </button>
+
+          <button class="fab ripple" id="playBtn" type="button" aria-label="Play">
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7L8 5z"/></svg>
+            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          </button>
+
+          <button class="tonal ripple" id="nextBtn" type="button" aria-label="Next station">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zm10-12v12h2V6h-2z"/></svg>
+          </button>
+
+          <div class="volume">
+            <button class="icon-btn ripple" id="muteBtn" type="button" aria-label="Mute" aria-pressed="false">
+              <svg class="i i-vol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+              <svg class="i i-mute" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+            </button>
+            <input type="range" id="vol" min="0" max="100" step="1" value="80" aria-label="Volume">
+          </div>
+        </div>
+
+        <div class="now" id="now">
+          <div class="now__art" id="nowArt">
+            <span class="now__artfreq"><b id="nowArtFreq">88.5</b><em id="nowArtBand">FM</em></span>
+          </div>
+          <div class="now__meta">
+            <div class="now__name" id="nowName">Groove Salad</div>
+            <div class="now__genre" id="nowGenre">Downtempo — A nicely chilled plate of ambient beats and grooves.</div>
+          </div>
+          <div class="now__actions">
+            <span class="eq" id="nowEq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <button class="star ripple" id="nowFav" type="button" aria-label="Favorite" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Station list column -->
+      <section class="panel panel--list" aria-label="Stations">
+        <div class="list-head">
+          <h2 class="list-head__title">Stations</h2>
+          <span class="list-head__count" id="listCount">8</span>
+          <button class="chip ripple" id="favFilter" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+            <span>Favorites</span>
+          </button>
+        </div>
+        <div class="stations" id="list" role="list"></div>
+      </section>
+
+    </main>
+
+    <div class="snackbar" id="snackbar" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="js/stations.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

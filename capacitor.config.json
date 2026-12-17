@@ -1,0 +1,8 @@
+{
+  "appId": "com.bydradio.app",
+  "appName": "BYD Radio",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#141218"
+  }
+}

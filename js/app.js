@@ -1,14 +1,16 @@
 /* ═══════════════════════════════════════════════════════════
    BYD Radio — app logic
    · drag-anywhere tuning dial with magnetic station locking
-   · FM / AM bands, real internet-radio streams
-   · Web Audio synthesized static when tuned between stations
+   · FM / AM bands · online internet streams + offline on-device channels
+   · Web Audio synthesized static between stations
    ═══════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
 
   var ST = window.BYD_STATIONS || [];
-  var KEY = 'bydradio.v1';
+  var OFF = window.BYD_OFFLINE || [];
+  var SYNTH = window.BYD_SYNTH;
+  var KEY = 'bydradio.v2';
 
   var BANDS = {
     fm: { key: 'fm', label: 'FM', unit: 'MHz', min: 87.5, max: 108,  step: 0.1, dec: 1, lock: 0.22, window: 0.45 },
@@ -17,20 +19,26 @@
 
   /* ---------- state ---------- */
   var state = {
+    mode: 'online',                      // 'online' = internet streams · 'offline' = on-device channels
     band: 'fm',
-    raw: 88.5,          // true dial position
-    freq: 88.5,         // displayed (magnetized) position
+    raw: 88.5,                           // true dial position
+    freq: 88.5,                          // displayed (magnetized) position
+    pos: {                               // remembered dial position per mode + band
+      online:  { fm: 88.5, am: 540 },
+      offline: { fm: 89.1, am: 560 }
+    },
     powered: false,
     volume: 0.8,
     muted: false,
     favOnly: false,
-    favs: Object.create(null),
-    lastByBand: { fm: 88.5, am: 540 }
+    favs: Object.create(null)
   };
   var locked = null;        // station object when signal is locked
-  var playingId = null;     // station id whose stream is loaded
-  var failedId = null;      // station whose streams all failed
+  var playingId = null;     // online station id whose stream is loaded
+  var failedId = null;      // online station whose streams all failed
   var streamIdx = 0;
+  var synthHandle = null;   // offline channel handle
+  var synthId = null;
   var dragging = false;
   var listCache = [];
 
@@ -41,14 +49,15 @@
    'prevBtn', 'playBtn', 'nextBtn', 'muteBtn', 'vol',
    'list', 'listCount', 'favFilter',
    'now', 'nowArt', 'nowArtFreq', 'nowArtBand', 'nowName', 'nowGenre', 'nowFav', 'nowEq',
-   'topLive', 'snackbar', 'segFm', 'segAm'
+   'topLive', 'liveLabel', 'snackbar',
+   'segFm', 'segAm', 'modeOnline', 'modeOffline'
   ].forEach(function (id) { el[id] = document.getElementById(id); });
 
   /* ---------- audio ---------- */
   var audio = new Audio();
   audio.preload = 'none';
 
-  var ac = null, noiseGain = null, lpFilter = null;
+  var ac = null, noiseGain = null, lpFilter = null, synthBus = null;
 
   function unlockAudio() {
     if (!ac) {
@@ -74,6 +83,10 @@
       src.connect(lpFilter); lpFilter.connect(hp); hp.connect(noiseGain);
       noiseGain.connect(ac.destination);
       src.start(0);
+
+      synthBus = ac.createGain();
+      synthBus.gain.value = state.muted ? 0 : state.volume;
+      synthBus.connect(ac.destination);
     }
     if (ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
   }
@@ -91,16 +104,42 @@
     return (0.05 + 0.06 * (1 - prox)) * state.volume;
   }
 
+  /* ---------- offline synth ---------- */
+  function ensureSynth(st) {
+    if (synthId === st.id && synthHandle) return;
+    stopSynth();
+    if (!ac || !synthBus || !SYNTH) return;
+    try {
+      synthHandle = SYNTH.start(ac, st.synth, synthBus);
+      synthId = st.id;
+    } catch (e) {
+      snack('Couldn’t start “' + st.name + '” on this device');
+    }
+  }
+
+  function stopSynth() {
+    if (synthHandle) {
+      try { synthHandle.stop(); } catch (e) {}
+    }
+    synthHandle = null;
+    synthId = null;
+  }
+
   /* ---------- helpers ---------- */
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function quant(b, v) { return b.key === 'fm' ? Math.round(v * 10) / 10 : Math.round(v / 10) * 10; }
   function fmt(b, v) { return b.key === 'fm' ? v.toFixed(1) : String(Math.round(v)); }
   function pct(b, v) { return ((v - b.min) / (b.max - b.min)) * 100; }
 
+  function activeSet() { return state.mode === 'offline' ? OFF : ST; }
+  function posMap() { return state.pos[state.mode]; }
+  function isOffline() { return state.mode === 'offline'; }
+
   function nearest(bandKey, v) {
+    var set = activeSet();
     var best = null, bd = Infinity;
-    for (var i = 0; i < ST.length; i++) {
-      var s = ST[i];
+    for (var i = 0; i < set.length; i++) {
+      var s = set[i];
       if (s.band !== bandKey) continue;
       var d = Math.abs(s.freq - v);
       if (d < bd) { bd = d; best = s; }
@@ -109,12 +148,15 @@
   }
 
   function stationsOf(bandKey) {
-    return ST.filter(function (s) { return s.band === bandKey; })
-             .sort(function (a, b) { return a.freq - b.freq; });
+    return activeSet().filter(function (s) { return s.band === bandKey; })
+                      .sort(function (a, b) { return a.freq - b.freq; });
   }
 
   function byId(id) {
-    for (var i = 0; i < ST.length; i++) if (ST[i].id === id) return ST[i];
+    var set = activeSet();
+    for (var i = 0; i < set.length; i++) if (set[i].id === id) return set[i];
+    var all = ST.concat(OFF);
+    for (var j = 0; j < all.length; j++) if (all[j].id === id) return all[j];
     return null;
   }
 
@@ -132,10 +174,12 @@
   }
   function save() {
     try {
-      state.lastByBand[state.band] = state.freq;
+      posMap()[state.band] = state.freq;
       localStorage.setItem(KEY, JSON.stringify({
+        v: 2,
+        mode: state.mode,
         band: state.band,
-        lastByBand: state.lastByBand,
+        pos: state.pos,
         volume: state.volume,
         muted: state.muted,
         favs: Object.keys(state.favs)
@@ -144,22 +188,29 @@
   }
   function load() {
     try {
-      var raw = localStorage.getItem(KEY);
+      var raw = localStorage.getItem(KEY) || localStorage.getItem('bydradio.v1');
       if (!raw) return;
       var d = JSON.parse(raw);
+      if (d.mode === 'online' || d.mode === 'offline') state.mode = d.mode;
       if (d.band && BANDS[d.band]) state.band = d.band;
-      if (d.lastByBand) {
-        ['fm', 'am'].forEach(function (k) {
-          if (typeof d.lastByBand[k] === 'number') state.lastByBand[k] = d.lastByBand[k];
+      if (d.pos && d.pos.online && d.pos.offline) {
+        ['online', 'offline'].forEach(function (m) {
+          ['fm', 'am'].forEach(function (k) {
+            if (typeof d.pos[m][k] === 'number') state.pos[m][k] = d.pos[m][k];
+          });
         });
+      } else if (d.lastByBand) {                       // migrate v1 storage
+        if (typeof d.lastByBand.fm === 'number') state.pos.online.fm = d.lastByBand.fm;
+        if (typeof d.lastByBand.am === 'number') state.pos.online.am = d.lastByBand.am;
       }
       if (typeof d.volume === 'number') state.volume = clamp(d.volume, 0, 1);
       if (typeof d.muted === 'boolean') state.muted = d.muted;
       if (d.favs && d.favs.length) {
-        d.favs.forEach(function (id) { if (byId(id)) state.favs[id] = true; });
+        d.favs.forEach(function (id) { if (byId(id)) state.favs[id] = true; }
+        );
       }
     } catch (e) {}
-    state.raw = state.freq = state.lastByBand[state.band];
+    state.raw = state.freq = posMap()[state.band];
     audio.volume = state.muted ? 0 : state.volume;
   }
 
@@ -183,14 +234,17 @@
       }
     }
     state.freq = locked ? locked.freq : state.raw;
-    state.lastByBand[state.band] = state.freq;
+    posMap()[state.band] = state.freq;
     syncUI();
     applyAudio();
   }
 
   function tuneToStation(st) {
     unlockAudio();
+    // reach the station's mode/band if needed
+    if (activeSet().indexOf(st) === -1) setModeSilent(OFF.indexOf(st) !== -1 ? 'offline' : 'online');
     if (state.band !== st.band) {
+      posMap()[state.band] = state.freq;
       state.band = st.band;
       renderScale(); renderPins(); renderList(); syncSegmented(); applyBandNoise();
     }
@@ -217,14 +271,47 @@
   function setBand(band) {
     if (state.band === band) return;
     unlockAudio();
-    state.lastByBand[state.band] = state.freq;
+    posMap()[state.band] = state.freq;
     state.band = band;
-    var target = state.lastByBand[band];
+    var target = posMap()[band];
     if (typeof target !== 'number') target = stationsOf(band)[0].freq;
     locked = null;
     renderScale(); renderPins(); renderList(); syncSegmented(); applyBandNoise();
     tune(target, BANDS[band].lock);
     save();
+  }
+
+  /* switch source mode, landing on the remembered dial position */
+  function setMode(mode) {
+    if (state.mode === mode) return;
+    unlockAudio();
+    setModeSilent(mode);
+    locked = null;
+    var target = posMap()[state.band];
+    if (typeof target !== 'number') target = stationsOf(state.band)[0].freq;
+    tune(target, BANDS[state.band].lock);
+    applyAudio();
+    save();
+    snack(mode === 'offline'
+      ? 'Offline mode — channels are generated on this device, no internet needed'
+      : 'Online mode — streaming live radio over the internet');
+  }
+
+  function setModeSilent(mode) {
+    stopSynth();
+    if (!audio.paused) audio.pause();
+    posMap()[state.band] = state.freq;
+    state.mode = mode;
+    locked = null;
+    failedId = null;
+    syncMode();
+    renderScale(); renderPins(); renderList(); syncSegmented(); applyBandNoise();
+  }
+
+  /* is audible sound currently being produced for the locked station? */
+  function nowPlaying() {
+    if (!state.powered || !locked) return false;
+    return isOffline() ? !!synthHandle : !audio.paused;
   }
 
   function applyBandNoise() {
@@ -246,35 +333,51 @@
   }
 
   function applyAudio() {
-    var want = state.powered && !!locked && (!failedId || failedId !== locked.id);
+    var offline = isOffline();
+    var want = state.powered && !!locked &&
+               (offline || !failedId || failedId !== locked.id);
 
-    if (want) {
-      if (playingId !== locked.id || !audio.src) {
-        audio.src = locked.streams[0];
-        streamIdx = 0;
-        playingId = locked.id;
-      }
-      if (audio.paused) {
-        var p = audio.play();
-        if (p && p.catch) p.catch(onPlayFail);
-      }
-      setNoise(0);
-    } else {
+    if (offline) {
       if (!audio.paused) audio.pause();
-      setNoise(staticTarget());
+      if (want) {
+        setNoise(0);
+        ensureSynth(locked);
+      } else {
+        stopSynth();
+        setNoise(staticTarget());
+      }
+    } else {
+      stopSynth();
+      if (want) {
+        if (playingId !== locked.id || !audio.src) {
+          audio.src = locked.streams[0];
+          streamIdx = 0;
+          playingId = locked.id;
+        }
+        if (audio.paused) {
+          var p = audio.play();
+          if (p && p.catch) p.catch(onPlayFail);
+        }
+        setNoise(0);
+      } else {
+        if (!audio.paused) audio.pause();
+        setNoise(staticTarget());
+      }
     }
 
     el.playBtn.classList.toggle('is-playing', state.powered);
     el.playBtn.setAttribute('aria-label', state.powered ? 'Pause' : 'Play');
     el.topLive.classList.toggle('is-on', state.powered && !!locked);
+    el.topLive.classList.toggle('is-local', offline);
     el.readout.classList.toggle('is-off', !state.powered);
     el.now.classList.toggle('is-live', state.powered && !!locked);
-    el.nowEq.classList.toggle('on', state.powered && !!locked && !audio.paused);
+    el.nowEq.classList.toggle('on', nowPlaying());
     updateNowIfNeeded();
     syncActiveCards();
   }
 
   audio.addEventListener('error', function () {
+    if (isOffline()) return;
     var st = locked;
     if (!st || playingId !== st.id) return;
     if (streamIdx < st.streams.length - 1) {
@@ -296,10 +399,10 @@
   });
   audio.addEventListener('pause', function () { syncActiveCards(); });
   audio.addEventListener('waiting', function () {
-    if (state.powered && locked) el.playBtn.classList.add('is-buffering');
+    if (state.powered && locked && !isOffline()) el.playBtn.classList.add('is-buffering');
   });
   audio.addEventListener('loadstart', function () {
-    if (state.powered && locked) el.playBtn.classList.add('is-buffering');
+    if (state.powered && locked && !isOffline()) el.playBtn.classList.add('is-buffering');
   });
 
   function togglePower() {
@@ -307,7 +410,11 @@
     state.powered = !state.powered;
     applyAudio();
     save();
-    if (state.powered && !locked) snack('No signal — drag the dial onto a station');
+    if (state.powered && !locked) {
+      snack(isOffline()
+        ? 'No channel here — drag the dial onto a diamond'
+        : 'No signal — drag the dial onto a station');
+    }
   }
 
   /* ---------- UI sync ---------- */
@@ -324,17 +431,27 @@
     if (locked) {
       el.stationName.textContent = locked.name;
       el.stationName.classList.remove('is-nosignal');
-      el.hint.textContent = dragging
-        ? 'Locked · ' + locked.name
-        : (state.powered ? 'Signal locked — ' + locked.name : 'Ready — press play');
+      if (dragging) {
+        el.hint.textContent = 'Locked · ' + locked.name;
+      } else if (state.powered) {
+        el.hint.textContent = isOffline()
+          ? 'Playing ' + locked.name + ' — generated on this device'
+          : 'Signal locked — ' + locked.name;
+      } else {
+        el.hint.textContent = 'Ready — press play to listen';
+      }
     } else {
       el.stationName.textContent = 'No signal';
       el.stationName.classList.add('is-nosignal');
-      el.hint.textContent = dragging
-        ? 'Tuning… ' + fmt(b, state.raw) + ' ' + b.unit
-        : (state.powered
-            ? 'No signal — drag the dial onto a station'
-            : 'Drag the dial or pick a station to start');
+      if (dragging) {
+        el.hint.textContent = 'Tuning… ' + fmt(b, state.raw) + ' ' + b.unit;
+      } else if (state.powered) {
+        el.hint.textContent = isOffline()
+          ? 'Static — drag onto a channel diamond'
+          : 'Static — drag onto a station diamond';
+      } else {
+        el.hint.textContent = 'Press play to listen — or drag the dial to tune';
+      }
     }
     el.readout.classList.toggle('is-nosignal', !locked);
 
@@ -385,17 +502,17 @@
       el.nowArtFreq.textContent = '—';
       el.nowArtBand.textContent = BANDS[state.band].label;
       el.nowName.textContent = 'No station selected';
-      el.nowGenre.textContent = 'Tune the dial or pick a station to start listening.';
+      el.nowGenre.textContent = 'Press play, then drag the dial or pick a station below.';
       el.nowFav.classList.remove('is-fav');
       el.nowFav.setAttribute('aria-pressed', 'false');
       el.nowFav.disabled = true;
     }
     el.now.classList.toggle('is-live', state.powered && !!locked);
-    el.nowEq.classList.toggle('on', state.powered && !!locked && !audio.paused);
+    el.nowEq.classList.toggle('on', nowPlaying());
   }
 
   function syncActiveCards() {
-    var playing = state.powered && !!locked && !audio.paused;
+    var playing = nowPlaying();
     for (var i = 0; i < listCache.length; i++) {
       var c = listCache[i];
       var id = c.getAttribute('data-id');
@@ -404,12 +521,18 @@
       var eq = c.querySelector('.eq');
       if (eq) eq.classList.toggle('on', !!(active && playing));
     }
-    el.nowEq.classList.toggle('on', state.powered && !!locked && !audio.paused);
+    el.nowEq.classList.toggle('on', nowPlaying());
   }
 
   function syncSegmented() {
     el.segFm.setAttribute('aria-checked', String(state.band === 'fm'));
     el.segAm.setAttribute('aria-checked', String(state.band === 'am'));
+  }
+
+  function syncMode() {
+    el.modeOnline.setAttribute('aria-checked', String(!isOffline()));
+    el.modeOffline.setAttribute('aria-checked', String(isOffline()));
+    el.liveLabel.textContent = isOffline() ? 'ON DEVICE' : 'LIVE';
   }
 
   function syncVol() {
@@ -420,6 +543,9 @@
     el.muteBtn.setAttribute('aria-pressed', String(state.muted));
     el.muteBtn.setAttribute('aria-label', state.muted ? 'Unmute' : 'Mute');
     audio.volume = state.muted ? 0 : state.volume;
+    if (synthBus) {
+      try { synthBus.gain.value = state.muted ? 0 : state.volume; } catch (e) {}
+    }
   }
 
   /* ---------- rendering ---------- */
@@ -471,7 +597,7 @@
   var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
 
   function renderList() {
-    var items = ST.filter(function (s) {
+    var items = activeSet().filter(function (s) {
       return state.favOnly ? !!state.favs[s.id] : s.band === state.band;
     }).sort(function (a, b) {
       if (a.band !== b.band) return a.band === 'fm' ? -1 : 1;
@@ -499,13 +625,17 @@
 
     if (!items.length) {
       html = '<p class="hint" style="text-align:center;padding:24px 8px">' +
-        (state.favOnly ? 'No favorites yet — tap a star to save stations.' : 'No stations in this band.') +
+        (state.favOnly
+          ? 'No favorites yet — tap a star to save stations.'
+          : isOffline()
+            ? 'No channels in this band — switch to Online mode for live radio.'
+            : 'No stations in this band — switch to Offline mode to play without internet.') +
         '</p>';
     }
 
     el.list.innerHTML = html;
     listCache = Array.prototype.slice.call(el.list.querySelectorAll('.station'));
-    el.listCount.textContent = items.length + (state.favOnly ? ' saved' : '');
+    el.listCount.textContent = items.length + (state.favOnly ? ' saved' : (isOffline() ? ' on-device' : ''));
     syncActiveCards();
     syncPins();
   }
@@ -541,7 +671,7 @@
     el.snackbar.textContent = msg;
     el.snackbar.classList.add('show');
     clearTimeout(snackTimer);
-    snackTimer = setTimeout(function () { el.snackbar.classList.remove('show'); }, 4200);
+    snackTimer = setTimeout(function () { el.snackbar.classList.remove('show'); }, 4600);
   }
 
   /* ---------- pointer interaction ---------- */
@@ -584,7 +714,11 @@
     dragging = false;
     el.tuner.classList.remove('dragging');
     if (e && typeof e.clientX === 'number') tune(xToRaw(e.clientX));
-    if (!locked && state.powered) snack('No signal — nudge the dial onto a station');
+    if (!locked && state.powered) {
+      snack(isOffline()
+        ? 'No channel — nudge the dial onto a diamond'
+        : 'No signal — nudge the dial onto a station');
+    }
     save();
   }
   el.tuner.addEventListener('pointerup', endDrag);
@@ -644,6 +778,8 @@
 
   el.segFm.addEventListener('click', function () { setBand('fm'); });
   el.segAm.addEventListener('click', function () { setBand('am'); });
+  el.modeOnline.addEventListener('click', function () { setMode('online'); });
+  el.modeOffline.addEventListener('click', function () { setMode('offline'); });
 
   el.muteBtn.addEventListener('click', function () {
     unlockAudio();
@@ -709,6 +845,7 @@
   function init() {
     load();
     locked = null;
+    syncMode();
     renderScale();
     renderPins();
     renderList();

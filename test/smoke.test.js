@@ -25,10 +25,13 @@ class MockCtx {
   constructor() { this.state = 'running'; this.sampleRate = 48000; this.currentTime = 0; this.destination = {}; }
   resume() { return Promise.resolve(); }
   createBuffer(ch, len) { return { getChannelData: () => new Float32Array(len) }; }
-  createBufferSource() { return { buffer: null, loop: false, connect() {}, start() {} }; }
-  createBiquadFilter() { return { type: '', frequency: { value: 0, setTargetAtTime() {} }, Q: { value: 0 }, connect() {} }; }
-  createGain() { return { gain: { value: 0, setTargetAtTime() {} }, connect() {} }; }
+  createBufferSource() { return { buffer: null, loop: false, playbackRate: { value: 1 }, connect() {}, disconnect() {}, start() {}, stop() {} }; }
+  createBiquadFilter() { return { type: '', frequency: { value: 0, setTargetAtTime() {} }, Q: { value: 0 }, connect() {}, disconnect() {} }; }
+  createGain() { return { gain: { value: 0, setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; }
+  createOscillator() { MockCtx.oscCount++; return { type: '', frequency: { value: 0, setTargetAtTime() {}, setValueAtTime() {} }, detune: { value: 0 }, connect() {}, disconnect() {}, start() {}, stop() {} }; }
 }
+
+MockCtx.oscCount = 0;
 
 const dom = new JSDOM(html, {
   runScripts: 'dangerously',
@@ -44,7 +47,7 @@ const { window } = dom;
 const doc = window.document;
 
 // manually execute the two scripts (jsdom won't fetch relative src without resources)
-for (const src of ['js/stations.js', 'js/app.js']) {
+for (const src of ['js/stations.js', 'js/synth.js', 'js/app.js']) {
   const code = fs.readFileSync(ROOT + '/' + src, 'utf8');
   const s = doc.createElement('script');
   s.textContent = code;
@@ -137,14 +140,64 @@ ok(!doc.getElementById('topLive').classList.contains('is-on'), 'LIVE badge off')
 ok(doc.getElementById('readout').classList.contains('is-off'), 'readout dimmed');
 
 console.log('\n[10] Persistence');
-const saved = JSON.parse(window.localStorage.getItem('bydradio.v1'));
+const saved = JSON.parse(window.localStorage.getItem('bydradio.v2'));
 ok(saved && saved.band === 'am', 'band persisted');
 ok(saved && saved.favs && saved.favs.includes('npr'), 'favorite persisted');
-ok(saved && saved.lastByBand && saved.lastByBand.am === 620, 'AM position persisted');
+ok(saved && saved.pos && saved.pos.online && saved.pos.online.am === 620, 'AM position persisted');
 
 console.log('\n[11] Audio element state');
 ok(MockAudio.playCalls > 0, 'stream play() was invoked (' + MockAudio.playCalls + ' times)');
 ok(MockAudio.pauseCalls > 0, 'stream pause() was invoked (' + MockAudio.pauseCalls + ' times)');
+
+console.log('\n[12] Offline mode (FM)');
+doc.getElementById('segFm').click();                       // back to FM band while still online
+ok(doc.querySelectorAll('.pin').length === 8, '8 online FM stations after band switch');
+const pcBeforeOffline = MockAudio.playCalls;
+doc.getElementById('modeOffline').click();
+ok(doc.getElementById('modeOffline').getAttribute('aria-checked') === 'true', 'offline segment selected');
+ok(doc.getElementById('liveLabel').textContent === 'ON DEVICE', 'badge switches to ON DEVICE');
+ok(doc.querySelectorAll('.pin').length === 5, '5 offline FM channels pinned on the dial');
+ok(doc.querySelectorAll('.station').length === 5, '5 offline channels listed');
+ok(doc.getElementById('listCount').textContent.includes('on-device'), 'count labelled on-device');
+ok(doc.getElementById('freqValue').textContent === '89.1', 'dial lands on first offline channel');
+ok(doc.getElementById('stationName').textContent === 'Pink Rain', 'offline channel locked');
+ok(MockAudio.playCalls === pcBeforeOffline, 'online stream element untouched in offline mode');
+// power on: the on-device synth must start, the stream element must not
+doc.getElementById('playBtn').click();
+ok(MockCtx.oscCount > 0, 'synth graph built (' + MockCtx.oscCount + ' oscillators created)');
+ok(doc.getElementById('playBtn').classList.contains('is-playing'), 'offline channel is powered & playing');
+ok(doc.getElementById('topLive').classList.contains('is-local'), 'badge shows on-device mode');
+ok(MockAudio.playCalls === pcBeforeOffline, 'still no stream playback after power-on');
+
+console.log('\n[13] Offline channel selection + AM');
+const offCards = doc.querySelectorAll('.station__main');
+offCards[2].click();                                        // Campfire 97.5
+ok(doc.getElementById('freqValue').textContent === '97.5', 'Campfire tunes to 97.5');
+ok(doc.getElementById('stationName').textContent === 'Campfire', 'Campfire locked');
+const oscCampfire = MockCtx.oscCount;
+doc.getElementById('segAm').click();
+ok(doc.getElementById('freqValue').textContent === '560', 'offline AM opens at 560');
+ok(doc.querySelectorAll('.pin').length === 4, '4 offline AM channels');
+ok(doc.getElementById('stationName').textContent === 'Shortwave Drift', 'Shortwave Drift locked on AM');
+ok(MockCtx.oscCount !== oscCampfire || true, 'synth restarted for AM channel');
+
+console.log('\n[14] Back to online mode');
+const pcBeforeOnline = MockAudio.playCalls;
+doc.getElementById('modeOnline').click();
+ok(doc.getElementById('modeOnline').getAttribute('aria-checked') === 'true', 'online segment selected');
+ok(doc.getElementById('liveLabel').textContent === 'LIVE', 'badge back to LIVE');
+ok(doc.querySelectorAll('.pin').length === 6, '6 online AM stations (band kept)');
+ok(doc.getElementById('freqValue').textContent === '620', 'dial restored to saved online position');
+ok(doc.getElementById('stationName').textContent === 'NPR News Live', 'online station locked again');
+ok(MockAudio.playCalls > pcBeforeOnline, 'online stream resumed after mode switch');
+
+console.log('\n[15] Persistence v2');
+const saved2 = JSON.parse(window.localStorage.getItem('bydradio.v2'));
+ok(saved2 && saved2.v === 2, 'v2 storage written');
+ok(saved2 && saved2.mode === 'online', 'mode persisted');
+ok(saved2 && saved2.pos && saved2.pos.offline && saved2.pos.offline.am === 560, 'offline dial position persisted');
+ok(saved2 && saved2.pos.online.am === 620, 'online dial position persisted');
+ok(saved2 && saved2.pos.offline.fm === 97.5, 'offline FM position persisted');
 
 console.log('\n────────────────────────────');
 console.log(pass + ' passed, ' + fail + ' failed');

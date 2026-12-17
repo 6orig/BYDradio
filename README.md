@@ -1,43 +1,59 @@
 # BYD Radio
 
-A Material 3 radio app with a drag-anywhere FM/AM tuning dial — designed and tuned for tablet-sized screens.
+A Material 3 FM/AM radio app with a drag-anywhere tuning dial — designed for tablets, shipped as a web app and an Android APK.
 
 ![Material 3](https://img.shields.io/badge/Material%203-Dark-6750A4) ![No build step](https://img.shields.io/badge/build-none%20required-brightgreen)
 
-## Features
+## Online & Offline — you choose
 
-- **Tuning slider** — drag the dial anywhere across the band. Stations are magnetic: release near one and it locks in with haptic feedback; drift between stations and you get real synthesized radio static (Web Audio), which fades out the moment a signal locks.
-- **FM & AM bands** — FM 87.5–108.0 MHz and AM 530–1710 kHz with proper tick scales, station pins on the dial, and a segmented band switch.
-- **Actually plays radio** — 14 curated stations streaming real HTTPS internet radio (SomaFM, KEXP, NPR, BBC World Service), with automatic fallback sources and a snackbar if a stream can't load.
-- **Full transport** — play/pause, previous/next station (wraps around the band), volume slider with mute, signal-strength meter, live equalizer.
-- **Favorites** — star any station, filter the list to favorites (works across both bands).
-- **Remembers everything** — band, dial position, favorites, and volume persist in `localStorage`.
+Browsers (and Android WebViews) can't access radio hardware, so this is an **internet radio** — and it has a mode switch in the top bar:
 
-## Tablet-first layout
+- **Online** — 14 real stations streaming over HTTPS: SomaFM, KEXP 90.3, NPR News Live, BBC World Service, with fallback sources and a snackbar if a stream can't load. Badge shows **LIVE**.
+- **Offline** — 9 channels **synthesized on your device** with Web Audio (rain, ocean, campfire, aurora drone, wind, shortwave static with heterodyne whistle, morse beeps, brown noise, sweeping analog hiss). No internet needed at all. Badge shows **ON DEVICE**.
 
-- At **≥860 px** the app becomes a true two-pane app shell: tuner + now-playing on the left, a separately scrolling station list on the right, with no page scrolling.
-- Large touch targets (≥44 px pins, 56–76 px transport buttons), `touch-action: none` on the dial for jank-free dragging, safe-area insets, and `dvh` sizing.
-- GPU-friendly animation (transform-only thumb, CSS equalizer bars), rAF-batched drag updates, and `prefers-reduced-motion` support.
+Both modes use the same FM/AM dial: channels and stations are pinned at real frequencies, so tuning, locking, static-between-stations, favorites, and memory all behave identically.
 
-## Run
+## The tuner
 
-Any static file server works:
+- **Drag the dial** anywhere across FM 87.5–108.0 MHz or AM 530–1710 kHz. Stations are magnetic: drift near one and it locks in (with a haptic tick); drift away and you get real synthesized radio static that fades out the moment a signal locks.
+- Station diamonds on the dial are tappable, plus prev/next (wraps around the band), a signal-strength meter, and a live equalizer.
+- Full keyboard support: `role="slider"` with arrow steps, PageUp/PageDown station jumps, Home/End band edges, Space = power.
+
+## Tablet-first layout & friendly design
+
+- **≥860 px** → true two-pane app shell: tuner + now-playing left, separately scrolling station list right, no page scrolling.
+- Large touch targets (≥44 px pins, 58 px rows, 56–76 px transport), safe-area insets, `dvh` sizing, plain-language hints in every state ("Press play to listen", "Static — drag onto a station diamond").
+- GPU-friendly animation, rAF-batched drags, `prefers-reduced-motion` support.
+- Favorites (stars) with a cross-band favorites filter; band, mode, dial position, and volume persist in `localStorage`.
+
+## Android APK (built on GitHub)
+
+The repo ships a Capacitor Android project and a GitHub Actions workflow (`.github/workflows/build-apk.yml`) that runs tests, builds the web bundle, and compiles the APK:
+
+1. Push to `main` (or an `arena/**` branch) → the **Build APK** workflow runs automatically.
+2. Download **`BYD-Radio-APK`** from the workflow's Artifacts section.
+3. Or publish a GitHub Release → the APK is attached to the release automatically.
+
+Locally (optional, needs Android SDK + JDK 17+):
+
+```sh
+npm ci
+npm run apk        # build www/ → cap sync → gradlew assembleDebug
+```
+
+The debug APK is signed with the standard debug keystore, so it installs directly on any device (Android 7.0+).
+
+## Run the web app
 
 ```sh
 python3 -m http.server 8080
-# then open http://localhost:8080
+# open http://localhost:8080
 ```
-
-No dependencies, no build step — plain HTML/CSS/JS.
-
-## Keyboard
-
-The dial is a proper `role="slider"`: arrows step the frequency, `Shift`/`PageUp`/`PageDown` jump station-to-station, `Home`/`End` hit the band edges, `Space`/`Enter` toggles power.
 
 ## Tests
 
-A jsdom smoke test covers rendering, tuning, locking, band switching, favorites, and persistence (requires `npm i jsdom`):
-
 ```sh
-node test/smoke.test.js
+npm ci && npm test # jsdom smoke test — 74 assertions
 ```
+
+Covers rendering, tuning, magnetic locking, band switching, pin taps, favorites, online/offline mode switching, synth startup, and persistence.

@@ -145,3 +145,67 @@ window.BYD_STATIONS = [
     ]
   }
 ];
+
+/* ─────────────────────────────────────────────────────────────
+   Offline channels — synthesized on-device with Web Audio.
+   These occupy real dial positions on the FM/AM scales, so the
+   tuner works exactly the same with no internet connection.
+   ───────────────────────────────────────────────────────────── */
+window.BYD_OFFLINE = [
+  /* FM */
+  {
+    id: 'off-rain', band: 'fm', freq: 89.1,
+    name: 'Pink Rain', genre: 'Rainfall',
+    desc: 'Steady rainfall synthesized on this device — no signal needed.',
+    colors: ['#1c3b4d', '#3f8fa8'], synth: 'rain'
+  },
+  {
+    id: 'off-ocean', band: 'fm', freq: 93.3,
+    name: 'Ocean Swell', genre: 'Waves',
+    desc: 'Slow rolling surf, generated entirely on your device.',
+    colors: ['#0f2d4f', '#2f6fb0'], synth: 'ocean'
+  },
+  {
+    id: 'off-campfire', band: 'fm', freq: 97.5,
+    name: 'Campfire', genre: 'Crackle',
+    desc: 'A warm fire with random pops, right from the speaker.',
+    colors: ['#4a2410', '#c96f2c'], synth: 'campfire'
+  },
+  {
+    id: 'off-aurora', band: 'fm', freq: 102.7,
+    name: 'Aurora Pad', genre: 'Drone',
+    desc: 'A soft glowing synthesizer chord that never repeats.',
+    colors: ['#123a2f', '#37b899'], synth: 'aurora'
+  },
+  {
+    id: 'off-wind', band: 'fm', freq: 105.5,
+    name: 'Meadow Wind', genre: 'Wind',
+    desc: 'Air drifting through grass, filtered live on this device.',
+    colors: ['#33401c', '#8fae4a'], synth: 'wind'
+  },
+  /* AM */
+  {
+    id: 'off-shortwave', band: 'am', freq: 560,
+    name: 'Shortwave Drift', genre: 'Static',
+    desc: 'Empty-band static with a wandering heterodyne whistle.',
+    colors: ['#2b2f3a', '#7089a8'], synth: 'shortwave'
+  },
+  {
+    id: 'off-morse', band: 'am', freq: 740,
+    name: 'Morse Night', genre: 'CW',
+    desc: 'Faint code beeps drifting through night-time static.',
+    colors: ['#3a2f14', '#c9a83c'], synth: 'morse'
+  },
+  {
+    id: 'off-brown', band: 'am', freq: 1100,
+    name: 'Brown Deep', genre: 'Brown noise',
+    desc: 'Deep, dark brown noise for focus or sleep.',
+    colors: ['#2c241c', '#7a5c42'], synth: 'brown'
+  },
+  {
+    id: 'off-bloom', band: 'am', freq: 1520,
+    name: 'Static Bloom', genre: 'Analog static',
+    desc: 'Classic analog hiss that slowly sweeps and blooms.',
+    colors: ['#37233a', '#9a5aa8'], synth: 'bloom'
+  }
+];

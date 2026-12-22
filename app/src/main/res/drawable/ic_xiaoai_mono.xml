@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome layer for Android 13+ themed icons -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M54,12 C57,33 64,43 85,47 C64,51 57,61 54,82 C51,61 44,51 23,47 C44,43 51,33 54,12 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M79,14 C80,20 83,23 89,24 C83,25 80,28 79,34 C78,28 75,25 69,24 C75,23 78,20 79,14 Z" />
+</vector>

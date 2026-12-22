@@ -8,6 +8,9 @@ import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.MonitorWeight
+import androidx.compose.material.icons.filled.Casino
+import androidx.compose.material.icons.filled.Dictionary
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Science
@@ -89,6 +92,21 @@ val AI_CATALOG: List<AiEntry> = listOf(
         listOf("Give me 3 startup ideas", "App name ideas for fitness", "Business idea please", "3 more ideas"),
     ),
     AiEntry(
+        "password", "PasswordAI", "Strong passwords & passphrases, generated on-device",
+        Icons.Filled.Key,
+        listOf("Generate a password", "Password 20 characters", "A passphrase please", "Generate 5 passwords"),
+    ),
+    AiEntry(
+        "random", "RandomAI", "Dice, coin flips, random numbers & pickers",
+        Icons.Filled.Casino,
+        listOf("Roll a die", "Flip a coin", "Random number 1 to 100", "Pick from pizza, sushi, pasta"),
+    ),
+    AiEntry(
+        "word", "WordAI", "Word of the day, synonyms, antonyms & definitions",
+        Icons.Filled.Dictionary,
+        listOf("Word of the day", "Synonyms for happy", "What does serendipity mean?", "Antonyms for big"),
+    ),
+    AiEntry(
         "server", "Local LLM", "Ollama / LM Studio / OpenRouter / Hugging Face — real model chat",
         Icons.Filled.Lan, listOf("Hello!", "Write a haiku about the moon", "Explain quantum computing simply"),
         isServer = true,
@@ -119,6 +137,9 @@ class LocalBrain {
             "health" -> answerHealth(text)
             "facts" -> answerFacts(text)
             "ideas" -> answerIdeas(text)
+            "password" -> answerPassword(text)
+            "random" -> answerRandom(text)
+            "word" -> answerWord(text)
             else -> answerCore(text)
         }
     }
@@ -183,6 +204,17 @@ class LocalBrain {
         private fun factor(): Double {
             var base = unary()
             while (peek() == '^') { pos++; base = base.pow(unary()) }
+            while (peek() == '!') {
+                pos++
+                if (base < 0 || base != base.toInt().toDouble()) {
+                    throw IllegalArgumentException("Factorial needs a non-negative integer")
+                }
+                if (base > 170) throw IllegalArgumentException("Factorial too large")
+                var result = 1.0
+                var i = 2.0
+                while (i <= base) { result *= i; i++ }
+                base = result
+            }
             return base
         }
 
@@ -818,6 +850,128 @@ By sunset, $hero had a story, a new favorite bakery, and a map they could finall
         }
         sb.append("\nWant a different niche? Ask for \"startup ideas for fitness\", \"food\", or \"travel\".")
         return sb.toString()
+    }
+
+    // ----------------------------------------------------------- password
+    private fun answerPassword(text: String): String {
+        val lower = text.lowercase()
+        val length = Regex("(\\d+)").find(lower)?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(6, 64) ?: 16
+        val count = Regex("generate\\s+(\\d+)").find(lower)?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(1, 10) ?: 1
+        if ("passphrase" in lower || "phrase" in lower) {
+            val words = listOf("apple", "river", "mountain", "silver", "ocean", "forest", "dragon", "sunset", "rocket", "garden",
+                "eagle", "crystal", "thunder", "meadow", "harbor", "velvet", "compass", "lantern", "falcon", "willow")
+            val out = (1..count).joinToString("\n") { i ->
+                val picks = (1..5).map { words[Random.nextInt(words.size)] }
+                val joined = picks.joinToString("-")
+                val withDigit = joined + Random.nextInt(10, 100)
+                "${i}. **$withDigit**"
+            }
+            return "🔐 **Passphrases** (easy to remember, hard to guess):\n\n$out\n\nStore them in a password manager — never reuse one across sites."
+        }
+        val useSymbols = "no symbol" !in lower && "no special" !in lower
+        val pool = buildString {
+            append("ABCDEFGHJKLMNPQRSTUVWXYZ") // no I/O to avoid confusion
+            append("abcdefghijkmnpqrstuvwxyz") // no l
+            append("23456789")                 // no 0/1
+            if (useSymbols) append("!@#%^&*_=+-")
+        }
+        val rng = java.security.SecureRandom()
+        val out = (1..count).joinToString("\n") { i ->
+            val sb = StringBuilder()
+            repeat(length) { sb.append(pool[rng.nextInt(pool.length)]) }
+            "${i}. `${sb}`"
+        }
+        return "🔐 **$count strong password(s)** — $length characters, generated on-device:\n\n$out\n\nCopy one, use a password manager, and don't share it. Passwords are generated locally and never sent anywhere."
+    }
+
+    // ------------------------------------------------------------- random
+    private fun answerRandom(text: String): String {
+        val lower = text.lowercase()
+        if ("coin" in lower || "flip" in lower || "heads" in lower) {
+            return if (Random.nextBoolean()) "🪙 **Heads!**" else "🪙 **Tails!**"
+        }
+        if ("yes" in lower || "no" in lower) {
+            return "🔮 The answer is: **${if (Random.nextBoolean()) "YES" else "NO"}**"
+        }
+        if ("dice" in lower || "die" in lower || "roll" in lower) {
+            val sides = Regex("(\\d+)").find(lower)?.groupValues?.get(1)?.toIntOrNull() ?: 6
+            val count = Regex("(\\d+)\\s*(dice|die|d\\d+)").find(lower)?.groupValues?.get(1)?.toIntOrNull() ?: 1
+            val rolls = (1..count.coerceIn(1, 10)).map { Random.nextInt(1, sides + 1) }
+            return "🎲 Rolled ${if (count == 1) "a d$sides" else "$count d$sides dice"}: **${rolls.joinToString(", ")}**" +
+                if (rolls.size > 1) " — total **${rolls.sum()}**" else ""
+        }
+        if ("pick" in lower || "choose" in lower || "between" in lower) {
+            val range = Regex("(\\d+)\\s*(?:to|-|–)\\s*(\\d+)").find(lower)
+            if (range != null) {
+                val a = range.groupValues[1].toInt(); val b = range.groupValues[2].toInt()
+                if (a > b) return "That range is backwards — try "random number 1 to 100"."
+                return "🎲 A random number between $a and $b is: **${Random.nextInt(a, b + 1)}**"
+            }
+            val after = lower.substringAfter("from").trim().trimEnd('?', '.')
+            if (after.isNotBlank()) {
+                val options = after.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                if (options.isNotEmpty()) {
+                    return "🎯 I pick: **${options[Random.nextInt(options.size)]}**"
+                }
+            }
+        }
+        val numRange = Regex("between\\s+(\\d+)\\s+(?:to|and|-)\\s+(\\d+)").find(lower)
+        if (numRange != null) {
+            val a = numRange.groupValues[1].toInt(); val b = numRange.groupValues[2].toInt()
+            return "🎲 Random number between $a and $b: **${Random.nextInt(a.coerceAtMost(b), b.coerceAtLeast(a) + 1)}**"
+        }
+        return "🎲 Try: `Roll a die`, `2d20`, `Flip a coin`, `Random number 1 to 100`, or `Pick from pizza, sushi, pasta`."
+    }
+
+    // ---------------------------------------------------------------- word
+    private data class WordEntry(
+        val word: String, val definition: String,
+        val synonyms: List<String>, val antonyms: List<String>, val rhymes: List<String>,
+    )
+
+    private val wordBank = listOf(
+        WordEntry("happy", "Feeling pleasure or contentment.", listOf("joyful", "delighted", "cheerful"), listOf("sad", "unhappy"), listOf("snappy", "rappy")),
+        WordEntry("serendipity", "The gift of finding something wonderful by accident.", listOf("luck", "chance", "fortune"), listOf("misfortune"), listOf("melody", "harmony")),
+        WordEntry("big", "Of considerable size.", listOf("large", "huge", "enormous"), listOf("small", "tiny"), listOf("pig", "fig")),
+        WordEntry("smart", "Able to learn or understand quickly.", listOf("clever", "intelligent", "bright"), listOf("dull", "dim"), listOf("art", "chart")),
+        WordEntry("beautiful", "Pleasing the senses or mind aesthetically.", listOf("lovely", "gorgeous", "stunning"), listOf("ugly"), listOf("cruel")),
+        WordEntry("brave", "Ready to face danger or pain without fear.", listOf("courageous", "bold", "fearless"), listOf("cowardly", "timid"), listOf("save", "crave")),
+        WordEntry("quick", "Moving or acting fast.", listOf("fast", "rapid", "swift"), listOf("slow"), listOf("thick", "sick")),
+        WordEntry("kind", "Generous and caring in nature.", listOf("gentle", "compassionate", "thoughtful"), listOf("cruel", "harsh"), listOf("mild", "wild")),
+        WordEntry("strong", "Having great physical power.", listOf("powerful", "mighty", "robust"), listOf("weak", "frail"), listOf("long", "song")),
+        WordEntry("bright", "Giving out much light.", listOf("shining", "luminous", "vivid"), listOf("dim", "dark"), listOf("light", "night")),
+        WordEntry("ancient", "Belonging to the very distant past.", listOf("old", "antique", "archaic"), listOf("modern", "new"), listOf("patient")),
+        WordEntry("curious", "Eager to learn or know something.", listOf("inquisitive", "nosy", "interested"), listOf("indifferent"), listOf("furious")),
+        WordEntry("delicious", "Extremely pleasant to taste or smell.", listOf("tasty", "savory", "yummy"), listOf("bland", "nasty"), listOf("mischievous")),
+        WordEntry("freedom", "The power to act or speak as one wishes.", listOf("liberty", "independence"), listOf("captivity", "slavery"), listOf("kingdom")),
+        WordEntry("generous", "Willing to give or share freely.", listOf("giving", "charitable", "bountiful"), listOf("stingy", "selfish"), listOf("famous")),
+        WordEntry("harmony", "A pleasing combination of sounds or parts.", listOf("peace", "unity", "balance"), listOf("conflict", "discord"), listOf("melody", "serendipity")),
+        WordEntry("imagination", "The ability to create new ideas in the mind.", listOf("creativity", "vision"), listOf("reality"), listOf("creation")),
+        WordEntry("journey", "A long trip or series of experiences.", listOf("travel", "voyage", "trip"), listOf("stay"), listOf("away", "day")),
+        WordEntry("knowledge", "Facts, information, and skills acquired through learning.", listOf("wisdom", "insight", "learning"), listOf("ignorance"), listOf("acknowledge")),
+        WordEntry("legendary", "Famous for being extremely good.", listOf("mythical", "iconic", "fabled"), listOf("ordinary"), listOf("epic")),
+    )
+
+    private fun answerWord(text: String): String {
+        val lower = text.lowercase()
+        if ("word of the day" in lower || "word of today" in lower) {
+            val dayIndex = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)
+            val entry = wordBank[dayIndex % wordBank.size]
+            return "📖 **Word of the Day:** **${entry.word}**\n\n${entry.definition}\n\nSynonyms: ${entry.synonyms.joinToString(", ")}"
+        }
+        val queryWord = lower
+            .replace(Regex("^.*\\b(synonyms?|antonyms?|definition|meaning|what does|define)\\b"), "")
+            .replace(Regex("\\b(for|of|the|please)\\b"), "")
+            .trim().trim('?', '.')
+        val entry = wordBank.firstOrNull { it.word == queryWord }
+            ?: wordBank.firstOrNull { lower.contains(it.word) }
+            ?: return "I know ${wordBank.size} words offline (happy, serendipity, brave, curious…). Try "Synonyms for happy" or "What does serendipity mean?""
+        return when {
+            "antonym" in lower -> "↔ **Antonyms of "${entry.word}":** ${entry.antonyms.joinToString(", ").ifEmpty { "(none in my mini-dictionary)" }}"
+            "synonym" in lower -> "🔄 **Synonyms of "${entry.word}":** ${entry.synonyms.joinToString(", ")}"
+            "rhyme" in lower -> "🎵 **Rhymes with "${entry.word}":** ${entry.rhymes.joinToString(", ").ifEmpty { "(none listed)" }}"
+            else -> "📖 **${entry.word}** — ${entry.definition}\n\nSynonyms: ${entry.synonyms.joinToString(", ")} · Antonyms: ${entry.antonyms.joinToString(", ").ifEmpty { "—"}}"
+        }
     }
 
     // ---------------------------------------------------------------- core

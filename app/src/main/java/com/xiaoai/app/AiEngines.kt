@@ -904,7 +904,7 @@ By sunset, $hero had a story, a new favorite bakery, and a map they could finall
             val range = Regex("(\\d+)\\s*(?:to|-|–)\\s*(\\d+)").find(lower)
             if (range != null) {
                 val a = range.groupValues[1].toInt(); val b = range.groupValues[2].toInt()
-                if (a > b) return "That range is backwards — try "random number 1 to 100"."
+                if (a > b) return "That range is backwards — try 'random number 1 to 100'."
                 return "🎲 A random number between $a and $b is: **${Random.nextInt(a, b + 1)}**"
             }
             val after = lower.substringAfter("from").trim().trimEnd('?', '.')
@@ -965,7 +965,7 @@ By sunset, $hero had a story, a new favorite bakery, and a map they could finall
             .trim().trim('?', '.')
         val entry = wordBank.firstOrNull { it.word == queryWord }
             ?: wordBank.firstOrNull { lower.contains(it.word) }
-            ?: return "I know ${wordBank.size} words offline (happy, serendipity, brave, curious…). Try "Synonyms for happy" or "What does serendipity mean?""
+            ?: return "I know ${wordBank.size} words offline (happy, serendipity, brave, curious…). Try 'Synonyms for happy' or 'What does serendipity mean?'"
         return when {
             "antonym" in lower -> "↔ **Antonyms of "${entry.word}":** ${entry.antonyms.joinToString(", ").ifEmpty { "(none in my mini-dictionary)" }}"
             "synonym" in lower -> "🔄 **Synonyms of "${entry.word}":** ${entry.synonyms.joinToString(", ")}"

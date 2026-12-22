@@ -53,29 +53,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Gradle help (config check)
-        run: ./gradlew help --stacktrace
-
-      - name: List resource tasks
-        run: ./gradlew :app:tasks --all --console=plain | grep -iE 'generate.*R|processDebugResources|mergeDebugResources|packageDebug' || true
-
-      - name: Merge debug resources
-        run: ./gradlew :app:mergeDebugResources --stacktrace
-
-      - name: Surface merge error as annotations
-        if: failure()
-        run: |
-          ./gradlew :app:mergeDebugResources --stacktrace 2>&1 \
-            | grep -iE 'error:|FAILED|What went wrong|Caused by:|\.xml|resource' \
-            | head -80 \
-            | while IFS= read -r line; do echo "::error::$line"; done || true
-
-      - name: Process debug resources
-        run: ./gradlew :app:processDebugResources --stacktrace
-
-      - name: Compile debug Kotlin
-        run: ./gradlew :app:compileDebugKotlin --stacktrace
-
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 

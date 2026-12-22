@@ -967,9 +967,9 @@ By sunset, $hero had a story, a new favorite bakery, and a map they could finall
             ?: wordBank.firstOrNull { lower.contains(it.word) }
             ?: return "I know ${wordBank.size} words offline (happy, serendipity, brave, curious…). Try 'Synonyms for happy' or 'What does serendipity mean?'"
         return when {
-            "antonym" in lower -> "↔ **Antonyms of "${entry.word}":** ${entry.antonyms.joinToString(", ").ifEmpty { "(none in my mini-dictionary)" }}"
-            "synonym" in lower -> "🔄 **Synonyms of "${entry.word}":** ${entry.synonyms.joinToString(", ")}"
-            "rhyme" in lower -> "🎵 **Rhymes with "${entry.word}":** ${entry.rhymes.joinToString(", ").ifEmpty { "(none listed)" }}"
+            "antonym" in lower -> "↔ **Antonyms of '${entry.word}':** ${entry.antonyms.joinToString(", ").ifEmpty { "(none in my mini-dictionary)" }}"
+            "synonym" in lower -> "🔄 **Synonyms of '${entry.word}':** ${entry.synonyms.joinToString(", ")}"
+            "rhyme" in lower -> "🎵 **Rhymes with '${entry.word}':** ${entry.rhymes.joinToString(", ").ifEmpty { "(none listed)" }}"
             else -> "📖 **${entry.word}** — ${entry.definition}\n\nSynonyms: ${entry.synonyms.joinToString(", ")} · Antonyms: ${entry.antonyms.joinToString(", ").ifEmpty { "—"}}"
         }
     }

@@ -56,6 +56,14 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
+      - name: Surface build error as annotations
+        if: failure()
+        run: |
+          ./gradlew :app:assembleDebug --stacktrace 2>&1 \
+            | grep -iE 'error:|FAILED|What went wrong|Caused by:|e: |Unresolved|Type mismatch' \
+            | head -80 \
+            | while IFS= read -r line; do echo "::error::$line"; done || true
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:

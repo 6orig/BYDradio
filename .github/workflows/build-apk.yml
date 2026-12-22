@@ -56,8 +56,14 @@ jobs:
       - name: Gradle help (config check)
         run: ./gradlew help --stacktrace
 
-      - name: Generate debug resources
-        run: ./gradlew :app:generateDebugR :app:processDebugResources --stacktrace
+      - name: List resource tasks
+        run: ./gradlew :app:tasks --all --console=plain | grep -iE 'generate.*R|processDebugResources|mergeDebugResources|packageDebug' || true
+
+      - name: Merge debug resources
+        run: ./gradlew :app:mergeDebugResources --stacktrace
+
+      - name: Process debug resources
+        run: ./gradlew :app:processDebugResources --stacktrace
 
       - name: Compile debug Kotlin
         run: ./gradlew :app:compileDebugKotlin --stacktrace

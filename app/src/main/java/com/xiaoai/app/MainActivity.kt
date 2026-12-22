@@ -525,10 +525,7 @@ private fun ChatScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .animateItem(
-                                fadeInSpec = tween(300),
-                                slideInHorizontallySpec = tween(300),
-                            ),
+                            .animateItem(),
                         horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start,
                     ) {
                         Card(

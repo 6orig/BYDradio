@@ -103,7 +103,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
-import androidx.compose.runtime.snapshots.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -258,7 +257,7 @@ private fun XiaoAiApp() {
     val brain = remember { LocalBrain() }
     val chats = remember {
         mutableStateMapOf<String, SnapshotStateList<ChatMessage>>().apply {
-            loadChats(context).forEach { (id, msgs) -> put(id, msgs.toMutableStateList()) }
+            loadChats(context).forEach { (id, msgs) -> put(id, mutableStateListOf<ChatMessage>().apply { addAll(msgs) }) }
         }
     }
     var screen by remember { mutableStateOf(Screen.HOME) }

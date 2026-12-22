@@ -9,7 +9,7 @@ import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.Casino
-import androidx.compose.material.icons.filled.Dictionary
+import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Quiz
@@ -103,7 +103,7 @@ val AI_CATALOG: List<AiEntry> = listOf(
     ),
     AiEntry(
         "word", "WordAI", "Word of the day, synonyms, antonyms & definitions",
-        Icons.Filled.Dictionary,
+        Icons.Filled.Book,
         listOf("Word of the day", "Synonyms for happy", "What does serendipity mean?", "Antonyms for big"),
     ),
     AiEntry(

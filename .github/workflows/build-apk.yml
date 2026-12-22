@@ -42,13 +42,32 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace --console=plain 2>&1 | tee gradle-build.log
 
+      - name: Locate APK
+        run: |
+          echo "=== find apk ==="
+          find . -name "*.apk" -print -exec ls -lh {} \; || true
+          echo "=== outputs tree ==="
+          ls -R app/build/outputs || true
+          echo "=== app dir ==="
+          ls -la app/ || true
+
       - name: Upload APK artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: xiaoai-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/
           retention-days: 14
+
+      - name: Upload build outputs for inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaoai-build-outputs
+          path: |
+            app/build/outputs/
+            gradle-build.log
+          retention-days: 7
 
       - name: Upload build log on failure
         if: failure()

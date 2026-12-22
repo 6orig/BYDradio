@@ -62,6 +62,14 @@ jobs:
       - name: Merge debug resources
         run: ./gradlew :app:mergeDebugResources --stacktrace
 
+      - name: Surface merge error as annotations
+        if: failure()
+        run: |
+          ./gradlew :app:mergeDebugResources --stacktrace 2>&1 \
+            | grep -iE 'error:|FAILED|What went wrong|Caused by:|\.xml|resource' \
+            | head -80 \
+            | while IFS= read -r line; do echo "::error::$line"; done || true
+
       - name: Process debug resources
         run: ./gradlew :app:processDebugResources --stacktrace
 

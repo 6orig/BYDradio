@@ -57,6 +57,14 @@ jobs:
         # Second attempt reuses the dependency cache; covers transient 429s.
         run: ./gradlew :app:assembleDebug --stacktrace || ./gradlew :app:assembleDebug --stacktrace
 
+      - name: Surface build error as annotations
+        if: failure()
+        run: |
+          ./gradlew :app:compileDebugKotlin --stacktrace 2>&1 \
+            | grep -iE '^e: |error:|FAILED|What went wrong|Caused by:|Unresolved|Type mismatch|No value|Argument|Overload|Syntax|Expecting' \
+            | head -100 \
+            | while IFS= read -r line; do echo "::error::$line"; done || true
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:

@@ -1,6 +1,5 @@
 package com.xiaoai.app
 
-import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -56,7 +55,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Lan
-import androidx.compose.material.icons.filled.LightningBolt
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.ContentCopy
@@ -68,7 +67,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsBrightness
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Speak
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Stop
@@ -104,6 +103,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.snapshots.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -112,6 +112,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -538,7 +539,7 @@ private fun AiProvider.iconForProvider() = when (this) {
     AiProvider.OLLAMA -> Icons.Filled.Science
     AiProvider.LM_STUDIO -> Icons.Filled.Code
     AiProvider.OPENROUTER -> Icons.Filled.Psychology
-    AiProvider.GROQ -> Icons.Filled.LightningBolt
+    AiProvider.GROQ -> Icons.Filled.Bolt
     AiProvider.HUGGINGFACE -> Icons.Filled.Star
     AiProvider.TOGETHER -> Icons.Filled.Lan
 }
@@ -928,7 +929,7 @@ private fun ChatScreen(
                                 if (!isUser && message.content.isNotBlank()) {
                                     Row(modifier = Modifier.padding(end = 6.dp, bottom = 4.dp)) {
                                         IconButton(
-                                            onClick = { clipboardManager.setText(ClipData.newPlainText("XiaoAI", message.content)) },
+                                            onClick = { clipboardManager.setText(AnnotatedString(message.content)) },
                                             modifier = Modifier.size(32.dp),
                                         ) {
                                             Icon(Icons.Filled.ContentCopy, contentDescription = "Copy", modifier = Modifier.size(16.dp))
@@ -937,7 +938,7 @@ private fun ChatScreen(
                                             onClick = { tts.speak(message.content, TextToSpeech.QUEUE_FLUSH, null, "xiaoai") },
                                             modifier = Modifier.size(32.dp),
                                         ) {
-                                            Icon(Icons.Filled.Speak, contentDescription = "Read aloud", modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Filled.VolumeUp, contentDescription = "Read aloud", modifier = Modifier.size(16.dp))
                                         }
                                     }
                                 }

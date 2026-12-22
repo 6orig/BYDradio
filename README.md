@@ -1,19 +1,36 @@
 # XiaoAI
 
-A native Android chat app for **open-source AI models**.
+A native Android chat app with **12 AIs**. Eleven work **fully offline** —
+no server, no signup, no waiting. The twelfth talks to a real open-source
+language model (Ollama / LM Studio / OpenRouter / Hugging Face Router).
 
-XiaoAI does not bundle model weights inside the APK — a single 7B model is
-several gigabytes, so "every open-source AI" can't literally fit in one APK.
-Instead, XiaoAI ships with a catalog of real open-source models (Llama,
-Mistral, Qwen, Phi-4, Gemma, DeepSeek R1, CodeLlama, StarCoder2, TinyLlama,
-and more) and talks to them through the providers most people already use:
+## The AIs
 
-| Provider | How it works |
+| AI | What it actually does |
 | --- | --- |
-| **Ollama (local)** | Run `ollama pull <model>` on your PC, point XiaoAI at its IP. |
-| **OpenAI-compatible** | LM Studio, vLLM, LocalAI, llama.cpp server, any `/v1` endpoint. |
-| **OpenRouter (hosted)** | Free/paid API keys; many open-source models in one place. |
-| **Hugging Face Router** | Hosted OpenAI-compatible inference for open models. |
+| **XiaoAI Core** | Greetings, capitals, time/date, simple Q&A |
+| **MathAI** | Real expression evaluator: `15 * (4 + 6)`, `sqrt(144)`, `sin(pi/2)`, `2^10`, `log(1000)`… |
+| **CodeAI** | Ready-to-run Python / JS / Kotlin / SQL / regex / Git / Fibonacci snippets |
+| **TranslateAI** | Offline English ⇄ Arabic / Spanish / French dictionary (40+ words/phrases) |
+| **UnitAI** | Length, weight, temperature, data & time conversions (`5 km to miles`) |
+| **JokeAI** | 24 jokes + 6 riddles, shuffled so nothing repeats until the list runs out |
+| **StoryAI** | Short stories in fantasy, sci-fi, mystery, horror, comedy & adventure |
+| **QuizAI** | 12-question trivia game with score tracking |
+| **HealthAI** | BMI, water intake, sleep duration & calorie (BMR) estimates |
+| **FactAI** | Space, science, animal, history & technology facts |
+| **IdeaAI** | Startup / app / name ideas by niche (fitness, food, travel…) |
+| **Local LLM** | Chat with a real model via Ollama, LM Studio, vLLM, OpenRouter or Hugging Face |
+
+## Design
+
+- **Material You** — dynamic colour schemes (Android 12+), tonal surfaces,
+  Material 3 components throughout
+- **Dark mode** — System / Light / Dark, switchable from the home screen
+- **Animations everywhere** — animated home hero with blurred ambient glows,
+  staggered card entrances, animated chat bubbles, typing dots, and
+  shimmer-style loading feedback
+- **No dependencies beyond Jetpack Compose** — networking is plain
+  `HttpURLConnection` + `org.json`; the offline AIs are pure Kotlin
 
 ## Get the APK (built by GitHub)
 
@@ -24,7 +41,7 @@ and more) and talks to them through the providers most people already use:
    and install `app-debug.apk` on your Android phone
    (min SDK 26 / Android 8.0+; allow "install from unknown sources").
 
-## Use it locally with Ollama
+## Use the Local LLM
 
 ```bash
 # On your PC
@@ -32,27 +49,20 @@ ollama pull llama3.2:3b      # or any model from the in-app picker
 ollama serve                  # listens on :11434 by default
 ```
 
-Then in XiaoAI → **Settings** set the server address to your PC's LAN IP,
-e.g. `http://192.168.1.10:11434`. In an Android emulator, `http://10.0.2.2:11434`
-reaches your computer. (Ollama must allow LAN access — see its docs if
-connections fail.)
-
-## Use it hosted
-
-Choose **OpenRouter** or **Hugging Face Router** in Settings and paste a
-free API key. Pick a model from the model picker (tap the model icon) —
-the app fills in the correct model id for that provider.
+Then open **Local LLM** → ⚙️ Settings, set the server address to your PC's
+LAN IP, e.g. `http://192.168.1.10:11434`, and tap **Test connection**.
+In an Android emulator, `http://10.0.2.2:11434` reaches your computer.
 
 ## Project layout
 
 ```
 app/src/main/java/com/xiaoai/app/
-  MainActivity.kt   Compose chat UI + settings + model picker
-  AiModels.kt       Catalog of open-source models & providers
+  MainActivity.kt   Compose UI: home grid, chat, dark mode, Material You
+  AiEngines.kt      The 11 offline AIs (math parser, translator, quiz, …)
+  AiModels.kt       Catalog of open-source LLMs & providers
   AiClient.kt       Ollama + OpenAI-compatible HTTP client (no deps)
 .github/workflows/build-apk.yml   GitHub Actions APK build
 ```
 
 Stack: Kotlin 1.9.24, Jetpack Compose / Material 3, AGP 8.5.2,
-`compileSdk`/`targetSdk` 35, min SDK 26. No third-party networking or
-serialization libraries — just `HttpURLConnection` + `org.json`.
+`compileSdk`/`targetSdk` 35, min SDK 26.

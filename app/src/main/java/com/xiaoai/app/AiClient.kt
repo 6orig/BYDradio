@@ -34,6 +34,62 @@ object AiClient {
         }
     }
 
+    /** Returns a human-readable result; throws on failure. Used by the Test Connection button. */
+    fun testConnection(provider: AiProvider, baseUrl: String, apiKey: String): String {
+        val base = baseUrl.trim().trimEnd('/')
+        require(base.isNotEmpty()) { "Server address is empty." }
+        return when (provider) {
+            AiProvider.OLLAMA -> {
+                val response = getJson("$base/api/tags", null)
+                val models = response.optJSONArray("models")
+                if (models != null && models.length() > 0) {
+                    "✅ Connected to Ollama — ${models.length()} model(s) installed."
+                } else {
+                    "✅ Connected to Ollama, but no models are installed yet. Run: ollama pull llama3.2:3b"
+                }
+            }
+            AiProvider.OPENAI_COMPATIBLE,
+            AiProvider.OPENROUTER,
+            AiProvider.HUGGINGFACE -> {
+                val url = if (base.endsWith("/v1")) "$base/models" else "$base/v1/models"
+                val response = getJson(url, apiKey.ifBlank { null })
+                val data = response.optJSONArray("data")
+                if (data != null) "✅ Connected — ${data.length()} model(s) available."
+                else "✅ Connected (server responded)."
+            }
+        }
+    }
+
+    private fun getJson(url: String, apiKey: String?): JSONObject {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            setRequestProperty("Accept", "application/json")
+            if (!apiKey.isNullOrBlank()) {
+                setRequestProperty("Authorization", "Bearer $apiKey")
+            }
+        }
+        try {
+            val stream = if (connection.responseCode in 200..299) {
+                connection.inputStream
+            } else {
+                connection.errorStream ?: connection.inputStream
+            }
+            val text = BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { it.readText() }
+            if (connection.responseCode !in 200..299) {
+                throw RuntimeException("HTTP ${connection.responseCode}: ${text.take(300)}")
+            }
+            return JSONObject(text)
+        } catch (e: RuntimeException) {
+            throw e
+        } catch (e: Exception) {
+            throw RuntimeException("Could not reach $url — ${e.message}. Check the server is running and the address is correct.", e)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private fun ollamaChat(base: String, model: String, history: List<ChatMessage>): String {
         val messages = JSONArray().apply {
             history.forEach { m ->

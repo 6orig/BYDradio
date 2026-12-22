@@ -70,7 +70,7 @@ data class AiModel(
     val description: String,
 )
 
-listOf(
+val OPEN_SOURCE_MODELS: List<AiModel> = listOf(
     AiModel("Qwen3 32B", "Qwen", "qwen3:32b", "qwen/qwen3-32b", "qwen/qwen3-32b", "Qwen/Qwen3-32B", "Qwen/Qwen3-32B",
         262144, listOf("chat", "reasoning", "coding", "multilingual"), "Apache-2.0", "~20 GB",
         "Alibaba's hybrid thinking model — thinks, then answers. Strong multilingual support."),

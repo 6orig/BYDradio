@@ -68,7 +68,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.isSystemInDarkTheme
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -132,7 +134,8 @@ private fun XiaoAiApp() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val saved = remember { loadPrefs(context) }
-    val systemDark = isSystemInDarkTheme()
+    val systemDark = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
 
     var themeMode by remember { mutableStateOf(saved.themeMode) }
     var provider by remember { mutableStateOf(saved.provider) }
@@ -143,7 +146,7 @@ private fun XiaoAiApp() {
     var selected by remember { mutableStateOf<AiEntry?>(null) }
     var query by remember { mutableStateOf("") }
     val brain = remember { LocalBrain() }
-    val chats = remember { mutableStateMapOf<String, MutableStateList<ChatMessage>>() }
+    val chats = remember { mutableStateMapOf<String, SnapshotStateList<ChatMessage>>() }
 
     fun persist() {
         context.getSharedPreferences("xiaoai", Context.MODE_PRIVATE).edit()
@@ -394,7 +397,7 @@ private fun AiCard(entry: AiEntry, onClick: () -> Unit) {
 private fun ChatScreen(
     entry: AiEntry,
     brain: LocalBrain,
-    chats: MutableMap<String, MutableStateList<ChatMessage>>,
+    chats: MutableMap<String, SnapshotStateList<ChatMessage>>,
     provider: AiProvider,
     baseUrl: String,
     apiKey: String,

@@ -37,6 +37,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -637,18 +638,19 @@ private fun ChatScreen(
 @Composable
 private fun TypingDots() {
     val transition = rememberInfiniteTransition(label = "typing")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(1200, easing = LinearEasing),
+            RepeatMode.Restart,
+        ),
+        label = "typing-phase",
+    )
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(3) { index ->
-            val alpha by transition.animateFloat(
-                initialValue = 0.3f,
-                targetValue = 1.0f,
-                animationSpec = infiniteRepeatable(
-                    tween(500, easing = LinearEasing),
-                    RepeatMode.Reverse,
-                    initialDelayMillis = index * 150,
-                ),
-                label = "dot$index",
-            )
+            val p = (phase + index / 3f) % 1f
+            val alpha = 0.35f + 0.65f * kotlin.math.abs(kotlin.math.sin(p * Math.PI.toFloat()))
             Box(
                 modifier = Modifier
                     .size(8.dp)

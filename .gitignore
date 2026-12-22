@@ -1,0 +1,20 @@
+# Android
+*.apk
+*.aab
+*.dex
+*.class
+bin/
+gen/
+out/
+.gradle/
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Build outputs
+/app/build/
+/build/
+captures/
+.externalNativeBuild/
+.cxx/

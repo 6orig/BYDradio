@@ -408,17 +408,13 @@ private fun ChatScreen(
     scope: kotlinx.coroutines.CoroutineScope,
 ) {
     val history = remember(entry.id) {
+        val welcome = if (entry.isServer) {
+            "🔌 I'm the Local LLM — I talk to a real open-source model on your server ($model). Make sure it's running, then chat away!"
+        } else {
+            "👋 Hi! I'm ${entry.name}. ${entry.tagline}.\n\nI work fully offline — try one of the suggestions below, or just type."
+        }
         chats.getOrPut(entry.id) {
-            mutableStateListOf(
-                ChatMessage(
-                    "assistant",
-                    if (entry.isServer) {
-                        "🔌 I'm the Local LLM — I talk to a real open-source model on your server ($model). Make sure it's running, then chat away!"
-                    } else {
-                        "👋 Hi! I'm ${entry.name}. ${entry.tagline}.\n\nI work fully offline — try one of the suggestions below, or just type.",
-                    ),
-                ),
-            )
+            mutableStateListOf(ChatMessage("assistant", welcome))
         }
     }
     var input by remember { mutableStateOf("") }

@@ -139,7 +139,7 @@ class LocalBrain {
     }
 
     private fun formatNumber(v: Double): String =
-        if (v == v.truncateToInt().toDouble() && kotlin.math.abs(v) < 1e15) v.truncateToInt().toString()
+        if (v == v.toInt().toDouble() && kotlin.math.abs(v) < 1e15) v.toInt().toString()
         else String.format(Locale.US, "%.6f", v).trimEnd('0').trimEnd('.')
 
     /** Recursive-descent expression evaluator. No eval, no unsafe code. */
@@ -194,10 +194,16 @@ class LocalBrain {
             }
 
         private fun primary(): Double {
-            return when (val c = peek() ?: throw IllegalArgumentException("Unexpected end of expression")) {
-                '(' -> { pos++; val v = expression(); if (!consume(')')) throw IllegalArgumentException("Missing closing parenthesis"); v }
-                in '0'..'9', '.' -> number()
-                in 'a'..'z', 'A'..'Z' -> identifier()
+            val c = peek() ?: throw IllegalArgumentException("Unexpected end of expression")
+            return when {
+                c == '(' -> {
+                    pos++
+                    val v = expression()
+                    if (!consume(')')) throw IllegalArgumentException("Missing closing parenthesis")
+                    v
+                }
+                c in '0'..'9' || c == '.' -> number()
+                c in 'a'..'z' || c in 'A'..'Z' -> identifier()
                 else -> throw IllegalArgumentException("Unexpected character '$c'")
             }
         }
@@ -551,7 +557,7 @@ Tell me a language + what you're trying to build and I'll write the snippet."""
     private fun answerJokes(text: String): String {
         val lower = text.lowercase()
         if ("riddle" in lower) {
-            if (riddleBag.isEmpty()) riddleBag = riddles.shuffled()
+            if (riddleBag.isEmpty()) riddleBag = riddles.shuffled().toMutableList()
             return "🤔 **Riddle:** ${riddleBag.removeAt(0)}"
         }
         if (jokeBag.isEmpty()) jokeBag = jokes.shuffled().toMutableList()
